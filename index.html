@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>冬日来信</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; width: 100%; overflow: hidden; }
+  body {
+    background: #040814;
+    font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+    position: relative;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 飘雪 */
+  .snow {
+    position: fixed; top: -12px; border-radius: 50%;
+    background: rgba(255,255,255,0.92); filter: blur(0.5px);
+    animation: fall linear infinite; pointer-events: none; z-index: 1;
+  }
+  @keyframes fall { to { transform: translateY(112vh) translateX(30px); } }
+
+  .stage { position: relative; z-index: 2; width: 100%; max-width: 400px; text-align: center; }
+
+  .page-title {
+    color: #f7dfa2; font-size: 22px; letter-spacing: 8px; font-weight: 700;
+    font-family: Georgia, "Times New Roman", serif;
+    text-shadow: 0 0 22px rgba(246,204,116,.45); margin-bottom: 22px;
+  }
+
+  .phase { display: none; }
+  .phase.active { display: block; animation: fadeIn 0.7s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ===== 阶段1：信封 ===== */
+  #envelope {
+    position: relative; width: 280px; height: 190px; margin: 0 auto;
+    cursor: pointer; perspective: 1000px;
+  }
+  #envelope .body {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, #fff8ec, #f1e3cd);
+    border-radius: 10px; box-shadow: 0 12px 44px rgba(0,0,0,0.55); overflow: hidden;
+  }
+  #envelope .flap {
+    position: absolute; top: 0; left: 0; width: 0; height: 0;
+    border-left: 140px solid transparent; border-right: 140px solid transparent;
+    border-top: 105px solid #e6d2b0; transform-origin: top;
+    transition: transform 0.8s cubic-bezier(0.22,1,0.36,1); z-index: 3;
+  }
+  #envelope.open .flap { transform: rotateX(180deg); z-index: 1; }
+  #envelope .seal {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: 58px; height: 58px;
+    background: radial-gradient(circle at 35% 30%, #a8323a, #6d1f25);
+    border-radius: 50%; z-index: 5;
+    display: flex; align-items: center; justify-content: center;
+    color: #f3d9c0; font-size: 26px; box-shadow: 0 3px 12px rgba(0,0,0,0.4);
+    transition: opacity 0.4s;
+  }
+  #envelope.open .seal { opacity: 0; }
+  .hint {
+    margin-top: 22px; color: #cfc4ae; font-size: 14px; letter-spacing: 3px;
+    animation: breathe 2s ease-in-out infinite;
+  }
+  @keyframes breathe { 0%,100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+  /* ===== 阶段2：信件 ===== */
+  #letter {
+    width: 90%; max-width: 340px; margin: 0 auto;
+    background: linear-gradient(160deg, #fffdf7, #f7efdf);
+    border-radius: 6px; padding: 34px 28px;
+    box-shadow: 0 14px 50px rgba(0,0,0,0.6);
+    text-align: left; position: relative; cursor: pointer;
+    border-left: 6px solid #e8d5b5;
+  }
+  #letter .dear {
+    font-size: 30px; color: #4a3520; font-weight: 600;
+    font-family: Georgia, "Times New Roman", serif; letter-spacing: 1px;
+  }
+  #letter .dear .name { color: #b0333b; font-family: "PingFang SC", "Microsoft YaHei", serif; }
+  #letter .line {
+    font-size: 18px; color: #6b5436; line-height: 2.0; letter-spacing: 2px; margin-top: 8px;
+  }
+  #letter .deco { margin-top: 16px; font-size: 20px; letter-spacing: 6px; }
+  #letter .date { margin-top: 18px; text-align: right; font-size: 13px; color: #b09a76; letter-spacing: 1px; }
+  #letter .tap-hint { margin-top: 22px; text-align: center; font-size: 12px; color: #c0a888; letter-spacing: 2px; }
+
+  /* ===== 阶段3：ASTRAL NOËL 圣诞树（iframe 全屏）===== */
+  #phase-tree { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #tree-frame {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    border: none; background: #000;
+  }
+
+  /* 音乐按钮 */
+  #musicBtn {
+    position: fixed; bottom: 30px; right: 20px; z-index: 50;
+    width: 50px; height: 50px; border-radius: 50%; border: none;
+    background: rgba(255,110,180,0.85); color: #fff; font-size: 22px; cursor: pointer;
+    box-shadow: 0 4px 16px rgba(255,110,180,0.6);
+    display: none; align-items: center; justify-content: center;
+  }
+  #musicBtn.playing { animation: spin 3s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="page-title">冬日来信</div>
+
+    <!-- 阶段1：信封 -->
+    <div class="phase active" id="phase-envelope">
+      <div id="envelope">
+        <div class="body"></div>
+        <div class="flap"></div>
+        <div class="seal">❄</div>
+      </div>
+      <div class="hint">点一下火漆，拆开这封信</div>
+    </div>
+
+    <!-- 阶段2：信件 -->
+    <div class="phase" id="phase-letter">
+      <div id="letter">
+        <div class="dear">Dear <span class="name">金蕊</span></div>
+        <div class="line">愿我们新的一年，快乐无有边际，每天都能被喜悦和幸福萦绕。</div>
+        <div class="line">新的一年开始举杯敬过去的这些年时光，希望往后我们过得充实又美好，事事顺意，平安喜乐</div>
+        <div class="deco">🧸 ✨ 🎄</div>
+        <div class="date">2026.12.25</div>
+        <div class="tap-hint">— 点击继续 —</div>
+      </div>
+    </div>
+
+    <!-- 阶段3：ASTRAL NOËL 圣诞树 -->
+    <div class="phase" id="phase-tree">
+      <iframe id="tree-frame" title="圣诞树"></iframe>
+    </div>
+  </div>
+
+  <button id="musicBtn" title="音乐开关">🎵</button>
+
+  <script>
+    // 飘雪
+    for (let i = 0; i < 50; i++) {
+      const s = document.createElement('div');
+      s.className = 'snow';
+      const size = Math.random() * 6 + 2;
+      s.style.width = size + 'px'; s.style.height = size + 'px';
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.animationDuration = Math.random() * 7 + 5 + 's';
+      s.style.animationDelay = Math.random() * 7 + 's';
+      s.style.opacity = Math.random() * 0.6 + 0.3;
+      document.body.appendChild(s);
+    }
+
+    const phases = {
+      envelope: document.getElementById('phase-envelope'),
+      letter: document.getElementById('phase-letter'),
+      tree: document.getElementById('phase-tree')
+    };
+    const envelope = document.getElementById('envelope');
+    const letter = document.getElementById('letter');
+    const musicBtn = document.getElementById('musicBtn');
+    const treeFrame = document.getElementById('tree-frame');
+
+    function showPhase(name) {
+      Object.keys(phases).forEach(k => phases[k].classList.remove('active'));
+      phases[name].classList.add('active');
+    }
+
+    let audio = new Audio('christmas-music.mp3');
+    audio.loop = true;
+    let musicOn = false;
+
+    envelope.addEventListener('click', function() {
+      envelope.classList.add('open');
+      setTimeout(() => showPhase('letter'), 750);
+      playMusic();
+    });
+
+    letter.addEventListener('click', function() {
+      showPhase('tree');
+      // 加载 ASTRAL NOËL 圣诞树，带 hash 参数定制祝福语
+      treeFrame.src = 'tree.html#to=' + encodeURIComponent('金蕊') +
+        '&from=' + encodeURIComponent('冬日来信') +
+        '&year=2026&msg=' + encodeURIComponent('Merry Christmas to Jin Rui') +
+        '&theme=aurora';
+      playMusic();
+    });
+
+    function playMusic() {
+      if (musicOn) return;
+      audio.play().then(() => {
+        musicOn = true;
+        musicBtn.style.display = 'flex';
+        musicBtn.classList.add('playing');
+        musicBtn.textContent = '⏸';
+      }).catch(() => { musicBtn.style.display = 'flex'; });
+    }
+
+    musicBtn.addEventListener('click', function() {
+      if (!musicOn) {
+        audio.play().then(() => { musicOn = true; musicBtn.classList.add('playing'); musicBtn.textContent = '⏸'; }).catch(() => {});
+      } else {
+        audio.pause(); musicOn = false; musicBtn.classList.remove('playing'); musicBtn.textContent = '🎵';
+      }
+    });
+  </script>
+</body>
+</html>
